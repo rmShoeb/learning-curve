@@ -1,4 +1,8 @@
 title: Code Quality and Testing
 nav:
-  - code-quality.md                        # Ruff, Black, Flake8, Pylint
-  - automated-testing.md                   # pytest, unittest, mocking, coverage
+  - code-quality.md                              # Ruff, Black, Flake8, Pylint
+  - pre-commit-hooks.md                          # Pre-commit Hooks (pre-commit framework setup)
+  - automated-testing.md                         # pytest, unittest
+  - pytest-advanced-fixtures-and-hooks.md        # Advanced pytest (Fixtures, Parametrization, Hooks)
+  - mocking-patching-and-dependency-overrides.md # mocking, Patching, and Dependency Overrides
+  - prop-based-testing-coverage                  # Property-Based Testing (Hypothesis) and Coverage Analysis (pytest-cov)

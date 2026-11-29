@@ -1,3 +1,7 @@
 title: Artificial Intelligence
 nav:
   - ai-engineering-and-llms
+  - retrieval-and-context-management
+  - mcp-and-extensibility
+  - agents-and-orchestration
+  - evaluations-observability-and-tooling

@@ -41,9 +41,27 @@ markdown_extensions:
   - pymdownx.arithmatex:
       generic: true
 
+validation:
+  links:
+    absolute_links: relative_to_docs
+    anchors: warn
+    unrecognized_links: warn
+
 plugins:
    - search
    - awesome-nav
+   - backlinks_section:
+      title: Referenced By
+      description: "The following notes link to this page:"
+      add_to_toc: false
+      hide_if_empty: true
+      ignore_links_from:
+        - index.md
+      ignore_links_to:
+        - index.md
+
+hooks:
+  - hooks/auto_folder_redirect.py
 
 extra_javascript:
   - https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js

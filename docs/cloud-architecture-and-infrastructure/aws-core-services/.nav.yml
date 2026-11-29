@@ -1,0 +1,6 @@
+title: AWS Core Services
+nav:
+  - s3.md
+  - ec2.md
+  - iam.md
+  - vpc-networking.md

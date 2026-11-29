@@ -1,0 +1,5 @@
+title: CI/CD and Deployment
+nav:
+  - ci-pipelines.md                      # Continuous Integration Pipelines (GitHub Actions / GitLab CI)
+  - versioning-and-release-management.md # Automated Versioning and Release Management (semantic-release, twine)
+  - dockerizing.md                       # Dockerizing Python Applications (Multi-stage builds, non-root execution, caching)

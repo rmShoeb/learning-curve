@@ -1,4 +1,8 @@
 title: Architecture and Pipelines
 nav:
+  - dependency-injection-and-interfaces.md # Dependency Injection, Inversion of Control, and Interfaces
+  - separation-of-concerns.md              # Separation of Concerns (Repository Pattern, Service Layer)
   - software-architecture-patterns.md      # Clean Arch, Hexagonal, Dependency Injection
+  - configuration-and-env-management.md    # Configuration and Environment Management (pydantic-settings, .env)
   - pipelining.md                          # ETL, data pipelines, task queues
+  - logging.md                             # Structured Logging (structlog) vs. Standard logging Module
