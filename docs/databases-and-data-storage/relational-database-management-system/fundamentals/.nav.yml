@@ -1,19 +1,20 @@
+title: Fundamentals
 nav:
 - intro.md
-- schema.md
+- tables.md
 - core.md
 - constraints.md
-- normalization.md
 - joins.md
-- set.md
 - grouping-aggregation.md
 - subquery.md
+- views.md
+- normalization.md
+- set.md
 - conditional.md
 - cte.md
 - window-function.md
 - data-transformation.md
 - json.md
-- views.md
 - variables.md
 - function.md
 - stored-procedure.md

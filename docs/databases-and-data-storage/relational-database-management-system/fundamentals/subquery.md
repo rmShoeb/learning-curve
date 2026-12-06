@@ -1,261 +1,203 @@
 # Subqueries
-A subquery, or inner query, is a SELECT statement that is nested inside another SQL statement like SELECT, INSERT, UPDATE, or DELETE. It's a powerful tool for performing complex data retrieval by breaking the problem into sequential logical steps.
-Subqueries are queries nested inside other queries. They can be used in SELECT, FROM, WHERE, and HAVING clauses to create complex queries that would be difficult to express with joins alone.
+- A subquery, or inner query, is a `SELECT` statement that is nested inside another SQL statement like `SELECT`, `INSERT`, `UPDATE`, or `DELETE`.
+- It's a powerful tool for performing complex data retrieval by breaking the problem into sequential logical steps.
+- They can be used to create complex queries that would be difficult to express with joins alone.
+- Subqueries are classified in two orthogonal ways.
+    1. **By what they return:** Scalar $(1 \times 1)$, Row $(1 \times N)$, Multi-Row $(M \times 1)$, or Table / Inline $(M \times N)$.
+    2. **By execution dependency:** Non-correlated (independent) vs. Correlated (references outer query columns).
 
-**Scalar Subqueries:**
-Return a single value (one row, one column).
+## Scalar Subqueries
+- It returns at most one row and one column, so it can be used anywhere a single literal expression is legal (`SELECT`, `WHERE`, `HAVING`, `CASE`, or `SET`).
+- If the subquery returns zero rows, it evaluates to `NULL`.
+- If it returns more than one row, the RDBMS throws a runtime cardinality error.
 
 ```sql
--- Find products priced above average
+-- 1. Products priced above the catalog average
 SELECT 
     product_name,
-    price,
-    (SELECT AVG(price) FROM products) AS avg_price,
-    price - (SELECT AVG(price) FROM products) AS price_difference
+    unit_price,
+    (SELECT AVG(unit_price) FROM products) AS catalog_avg,
+    unit_price - (SELECT AVG(unit_price) FROM products) AS price_diff
 FROM products
-WHERE price > (SELECT AVG(price) FROM products)
-ORDER BY price DESC;
+WHERE unit_price > (SELECT AVG(unit_price) FROM products)
+ORDER BY unit_price DESC;
 
--- Customer with highest total spending
+-- 2. Employees earning more than the company average
 SELECT 
-    customer_name,
-    email,
-    (SELECT SUM(total_amount) 
-     FROM orders 
-     WHERE customer_id = c.customer_id) AS total_spent
-FROM customers c
-WHERE (SELECT SUM(total_amount) 
-       FROM orders 
-       WHERE customer_id = c.customer_id) = (
-    SELECT MAX(customer_total) FROM (
-        SELECT SUM(total_amount) AS customer_total
-        FROM orders 
-        GROUP BY customer_id
-    ) AS totals
-);
-
--- Latest order date for each customer
-SELECT 
-    customer_name,
-    (SELECT MAX(order_date) 
-     FROM orders 
-     WHERE customer_id = c.customer_id) AS latest_order_date,
-    (SELECT COUNT(*) 
-     FROM orders 
-     WHERE customer_id = c.customer_id) AS total_orders
-FROM customers c
-WHERE EXISTS (SELECT 1 FROM orders WHERE customer_id = c.customer_id);
+    first_name, 
+    last_name, 
+    department, 
+    salary
+FROM employees
+WHERE salary > (SELECT AVG(salary) FROM employees);
 ```
 
-**Row-based Subqueries:**
+## Row-based Subqueries
 Return multiple columns but single row, used with row constructors.
 
 ```sql
--- Find customer with specific order characteristics
-SELECT customer_name, email
+-- Find the earliest registered customer who placed an order over $1,000
+SELECT customer_id, first_name, last_name, created_at
 FROM customers
-WHERE (customer_id, registration_date) = (
-    SELECT customer_id, MIN(registration_date)
-    FROM customers
-    WHERE customer_id IN (
-        SELECT customer_id FROM orders 
-        WHERE total_amount > 1000
+WHERE (customer_id, created_at) = (
+    SELECT c.customer_id, c.created_at
+    FROM customers AS c
+    WHERE c.customer_id IN (
+        SELECT customer_id 
+        FROM orders 
+        WHERE total_amount > 1000.00
     )
-    GROUP BY customer_id
-    ORDER BY MIN(registration_date)
-    LIMIT 1
+    ORDER BY c.created_at ASC
+    FETCH FIRST 1 ROW ONLY
 );
+```
 
--- Products matching specific criteria combination
-SELECT product_name, price, stock_quantity
+## Multi-Row / Table Subqueries
+- When a subquery returns a single column across multiple rows, pair it with multi-row comparison operators.
+
+| Operator | Meaning |
+|---|---|
+| `x IN (subquery)` | Equivalent to `x = ANY (subquery)`. True if `x` matches at least one row. |
+| `x NOT IN (subquery)` | Equivalent to `x <> ALL (subquery)`. Warning: Returns `UNKNOWN` (0 rows) if the subquery yields any `NULL`. |
+| `x > ANY (subquery)` | True if `x` is greater than at least one value (i.e., greater than `MIN`). `SOME` is an ANSI synonym for `ANY`. |
+| `x > ALL (subquery)` | True if `x` is greater than every value returned (i.e., greater than `MAX`). |
+
+```sql
+-- 1. Multi-column IN: Find the highest-priced product(s) in each category
+SELECT category_id, product_name, unit_price
 FROM products
-WHERE (category_id, price) IN (
-    SELECT category_id, MAX(price)
+WHERE (category_id, unit_price) IN (
+    SELECT category_id, MAX(unit_price)
     FROM products
     GROUP BY category_id
 );
+
+-- 2. ALL operator: Products more expensive than EVERY product in Category 2
+SELECT product_name, unit_price
+FROM products
+WHERE unit_price > ALL (
+    SELECT unit_price 
+    FROM products 
+    WHERE category_id = 2
+);
+
+-- 3. ANY operator: Employees earning more than AT LEAST ONE employee in 'Sales'
+SELECT first_name, last_name, department, salary
+FROM employees
+WHERE department <> 'Sales'
+  AND salary > ANY (
+      SELECT salary 
+      FROM employees 
+      WHERE department = 'Sales'
+  );
 ```
 
-**Table Subqueries:**
-Return multiple rows and columns, used in FROM clause or with IN/EXISTS.
+## Inline Views / Derived Tables
+- A table subquery in the `FROM` clause acts as a virtual table (called a derived table or inline view) for the duration of the query.
+- ANSI SQL requires every derived table to have an explicit alias (`AS alias_name`).
 
 ```sql
--- Customer segmentation using subquery
+-- Customer spend segmentation using a derived table
 SELECT 
     customer_tier,
     COUNT(*) AS customer_count,
-    AVG(total_spent) AS avg_spent
+    AVG(total_spent) AS avg_tier_spend
 FROM (
     SELECT 
         c.customer_id,
-        c.customer_name,
-        COALESCE(SUM(o.total_amount), 0) AS total_spent,
+        COALESCE(SUM(o.total_amount), 0.00) AS total_spent,
         CASE 
-            WHEN COALESCE(SUM(o.total_amount), 0) >= 5000 THEN 'Premium'
-            WHEN COALESCE(SUM(o.total_amount), 0) >= 1000 THEN 'Standard'
-            ELSE 'Basic'
+            WHEN COALESCE(SUM(o.total_amount), 0.00) >= 5000.00 THEN 'Platinum'
+            WHEN COALESCE(SUM(o.total_amount), 0.00) >= 1000.00 THEN 'Gold'
+            ELSE 'Standard'
         END AS customer_tier
-    FROM customers c
-    LEFT JOIN orders o ON c.customer_id = o.customer_id
-    GROUP BY c.customer_id, c.customer_name
-) AS customer_analysis
+    FROM customers AS c
+    LEFT JOIN orders AS o 
+        ON c.customer_id = o.customer_id 
+       AND o.status = 'COMPLETED'
+    GROUP BY c.customer_id
+) AS customer_summary
 GROUP BY customer_tier
-ORDER BY avg_spent DESC;
-
--- Monthly sales comparison
-SELECT 
-    current_month.month,
-    current_month.revenue AS current_revenue,
-    previous_month.revenue AS previous_revenue,
-    ((current_month.revenue - previous_month.revenue) / 
-     previous_month.revenue * 100) AS growth_percentage
-FROM (
-    SELECT 
-        MONTH(order_date) AS month,
-        SUM(total_amount) AS revenue
-    FROM orders 
-    WHERE YEAR(order_date) = 2023
-    GROUP BY MONTH(order_date)
-) current_month
-LEFT JOIN (
-    SELECT 
-        MONTH(order_date) + 1 AS month,
-        SUM(total_amount) AS revenue
-    FROM orders 
-    WHERE YEAR(order_date) = 2023
-    GROUP BY MONTH(order_date)
-) previous_month ON current_month.month = previous_month.month
-ORDER BY current_month.month;
+ORDER BY avg_tier_spend DESC;
 ```
 
-**Correlated Subqueries:**
-Reference columns from the outer query.
+## Correlated Subquery
+- A correlated subquery references one or more columns from the outer query.
+- Conceptually, it is re-evaluated for each candidate row of the outer query.
+- Though modern query optimizers often rewrite simple correlated subqueries into hash or merge semi-joins.
 
 ```sql
--- Customers who placed orders above their personal average
-SELECT 
-    c.customer_name,
-    o.order_id,
-    o.order_date,
-    o.total_amount,
-    (SELECT AVG(total_amount) 
-     FROM orders 
-     WHERE customer_id = c.customer_id) AS personal_avg
-FROM customers c
-INNER JOIN orders o ON c.customer_id = o.customer_id
-WHERE o.total_amount > (
-    SELECT AVG(total_amount)
-    FROM orders 
-    WHERE customer_id = c.customer_id
-)
-ORDER BY c.customer_name, o.order_date;
-
--- Products that haven't been ordered in the last 90 days
-SELECT 
-    p.product_name,
-    p.category_id,
-    p.price,
-    (SELECT MAX(o.order_date)
-     FROM orders o
-     INNER JOIN order_items oi ON o.order_id = oi.order_id
-     WHERE oi.product_id = p.product_id) AS last_order_date
-FROM products p
-WHERE NOT EXISTS (
-    SELECT 1 
-    FROM orders o
-    INNER JOIN order_items oi ON o.order_id = oi.order_id
-    WHERE oi.product_id = p.product_id
-      AND o.order_date > DATE_SUB(CURDATE(), INTERVAL 90 DAY)
-)
-ORDER BY last_order_date ASC NULLS FIRST;
-
--- Running totals using correlated subquery
-SELECT 
-    order_date,
-    total_amount,
-    (SELECT SUM(total_amount)
-     FROM orders o2
-     WHERE o2.order_date <= o1.order_date) AS running_total
-FROM orders o1
-ORDER BY order_date;
-```
-
-## What It Looks Like
-The basic idea is to use the result of one query as an input for another.
-```sql
-SELECT column_name
-FROM table_name
-WHERE column_name OPERATOR (SELECT column_name FROM table_name WHERE ...);
-```
-
-## Types of Subqueries
-
-### Scalar Subquery
-A subquery that returns a single value (one row with one column). It can be used anywhere a single value is expected.
-
-Use Case: Finding all employees who earn more than the average salary.
-
-Example:
-
-SQL
-
-SELECT employee_name, salary
-FROM employees
-WHERE salary > (SELECT AVG(salary) FROM employees); -- This subquery returns one value: the average salary.
-
-### Multi-row Subquery
-A subquery that returns multiple rows. It's often used with operators like IN, NOT IN, ANY, and ALL.
-
-Use Case: Finding all managers who are also listed in the promotions_2025 table.
-
-Example:
-
-SQL
-
-SELECT employee_name
-FROM employees
-WHERE employee_id IN (SELECT manager_id FROM departments); -- The IN operator checks against the list of manager_ids.
-
-### Correlated Subquery
-A complex subquery where the inner query depends on the outer query for its values. It is evaluated once for each row processed by the outer query, which can make it slow. 🐢
-
-Use Case: Finding employees whose salary is the maximum in their respective departments.
-
-Example:
-
-SQL
-
-SELECT employee_name, salary, department_id
-FROM employees e1
-WHERE salary = (SELECT MAX(salary)
-                FROM employees e2
-                WHERE e2.department_id = e1.department_id); -- The inner query is re-run for each employee's department.
-
-
-Key Takeaway: Subqueries are great for simple lookups, but can become unreadable and inefficient when nested too deeply.
-
-**Use Subqueries When:**
-- Need a single value or simple filtering condition
-- The logic is straightforward and doesn't need reuse
-- Performance is better with EXISTS/NOT EXISTS operations
-- Working with legacy systems that don't support CTEs
-
-```sql
--- Good subquery use case: Simple filtering
-SELECT customer_name, email
-FROM customers
-WHERE customer_id IN (
-    SELECT customer_id 
-    FROM orders 
-    WHERE total_amount > 1000
+-- 1. Find employees earning the highest salary within their own department
+SELECT e1.department, e1.first_name, e1.last_name, e1.salary
+FROM employees AS e1
+WHERE e1.salary = (
+    SELECT MAX(e2.salary)
+    FROM employees AS e2
+    WHERE e2.department = e1.department
 );
 
--- EXISTS for performance with large datasets
-SELECT product_name, price
-FROM products p
+-- 2. Orders exceeding that specific customer's personal average order value
+SELECT 
+    c.first_name,
+    c.last_name,
+    o1.order_id,
+    o1.order_date,
+    o1.total_amount
+FROM customers AS c
+INNER JOIN orders AS o1 
+    ON c.customer_id = o1.customer_id
+WHERE o1.total_amount > (
+    SELECT AVG(o2.total_amount)
+    FROM orders AS o2
+    WHERE o2.customer_id = o1.customer_id
+);
+```
+
+### Lateral Derived Tables
+- In standard ANSI SQL, correlated subqueries are restricted to the `SELECT`, `WHERE`, and `HAVING` clauses.
+- They are strictly forbidden in the `FROM` clause, unless you the `LATERAL` keyword is added.
+- Adding the `LATERAL` keyword permits correlated inline views, ideal for Top-N per group queries.
+
+```sql
+-- Fetch each customer alongside their 2 most recent orders
+SELECT 
+    c.customer_id,
+    c.first_name,
+    recent_orders.order_id,
+    recent_orders.order_date,
+    recent_orders.total_amount
+FROM customers AS c
+CROSS JOIN LATERAL (
+    SELECT o.order_id, o.order_date, o.total_amount
+    FROM orders AS o
+    WHERE o.customer_id = c.customer_id
+    ORDER BY o.order_date DESC
+    FETCH FIRST 2 ROWS ONLY
+) AS recent_orders;
+```
+
+### Semi-Joins & Anti-Joins
+- `EXISTS` tests whether a correlated subquery produces at least one row, returning `TRUE` or `FALSE` immediately upon finding the first match (short-circuit evaluation).
+
+```sql
+-- 1. Semi-join: Products that have been ordered at least once
+SELECT p.product_id, p.product_name, p.unit_price
+FROM products AS p
 WHERE EXISTS (
     SELECT 1 
-    FROM order_items oi 
+    FROM order_items AS oi 
     WHERE oi.product_id = p.product_id
+);
+
+-- 2. Anti-join: Products with zero orders in the last 90 days (ANSI INTERVAL syntax)
+SELECT p.product_id, p.product_name, p.unit_price
+FROM products AS p
+WHERE NOT EXISTS (
+    SELECT 1 
+    FROM orders AS o
+    INNER JOIN order_items AS oi 
+        ON o.order_id = oi.order_id
+    WHERE oi.product_id = p.product_id
+      AND o.order_date >= CURRENT_DATE - INTERVAL '90' DAY
 );
 ```

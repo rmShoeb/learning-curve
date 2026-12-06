@@ -1,1 +1,127 @@
 title: Ionic Angular
+# nav:
+# Part I: Foundations & The Ionic Architecture
+# - intro.md # Chapter 1: Introduction to Ionic & Standalone Angular Setup
+# 1.1 Understanding Ionic: UI Toolkit vs. Native Bridge vs. Web Runtime
+# 1.2 Setting Up the Environment: Node.js, Ionic CLI, and Angular CLI
+# 1.3 Bootstrapping an Ionic App with Angular Standalone Components
+# 1.4 Anatomy of an Ionic Project: Directory Layout, angular.json, and Configurations
+# 1.5 Integrating @ionic/angular/standalone and Tree-Shaking Benefits
+#- component-model-styling.md # Chapter 2: The Ionic Component Model & Styling System
+# 2.1 Web Components Under the Hood: Shadow DOM and Stencil Basics
+# 2.2 Ionic Theming Architecture: Global Variables, CSS Custom Properties, and Dark Mode
+# 2.3 Platform-Specific Styling: Material Design (MD) vs. iOS Modes
+# 2.4 Responsive Layout Engine: IonGrid, IonRow, IonCol, and Adaptive Breakpoints
+# 2.5 Typography, Elevation, and Ionic Utility CSS Classes
+
+# ===================================================================================================
+# Part II: Core Mobile UI Patterns (The Web App Phase)
+# ===================================================================================================
+# Chapter 3: Mobile Layouts, Scaffolding & Navigation Containers
+# 3.1 Base Page Scaffolding: IonApp, IonHeader, IonToolbar, IonContent, and IonFooter
+# 3.2 Navigation Containers: Side Drawers (IonMenu) and Split Panes for Desktop/Tablet
+# 3.3 Tabbed Navigation: IonTabs, IonTabBar, and Dynamic Tab Bar States
+# 3.4 Breadcrumbs, Segment Controls (IonSegment), and Nested Sub-views
+
+# Chapter 4: Content Presentation & Mobile Form Controls
+# 4.1 Lists, Avatars, Badges, and Dynamic Cards
+# 4.2 Modern Ionic Form Inputs: Text, Floating Labels, Textareas, and Number Fields
+# 4.3 Mobile Selectors: Action Sheets, Pickers, Modals, and Popover Menus
+# 4.4 Date & Time Pickers: Wheel vs. Calendar Views with IonDatetime
+# 4.5 Interactive Toggles: Checkboxes, Radio Groups, Ranges, and Switches
+
+# Chapter 5: Feedback, Overlays & Micro-Interactions
+# 5.1 Temporary Alerts: AlertController and Confirm Dialogs
+# 5.2 Toast Notifications & Loading Spinners: Programmatic vs. Inline Template Usage
+# 5.3 Swipeable Modals, Sheet Modals with Breakpoints, and Card-Style Presentations
+# 5.4 Progressive Content Loading: Skeleton Screens (IonSkeletonText)
+# 5.5 Mobile-First Touch Interactions: Pull-to-Refresh (IonRefresher) and Infinite Scroll (IonInfiniteScroll)
+
+# ===================================================================================================
+# Part III: Advanced Angular & Ionic Integration
+# ===================================================================================================
+# Chapter 6: Ionic Routing & View Lifecycles
+# 6.1 Angular Router Integration: provideRouter and Standalone Route Definitions
+# 6.2 Ionic Navigation Controller: Stack-based History, Forward/Backward Page Transitions
+# 6.3 Ionic Page Lifecycles: ionViewWillEnter, ionViewDidEnter, ionViewWillLeave, and ionViewDidLeave
+# 6.4 Route Animation Customization and Mobile Transition Curves
+# 6.5 Route Guards, Lazy Loading, and Code-Splitting Strategies
+
+# Chapter 7: Reactive State Management with Angular Signals
+# 7.1 Signal-Driven Components: signal(), computed(), and effect() in Ionic Views
+# 7.2 Interfacing Ionic Events (Inputs, Pull-to-Refresh) with Writable Signals
+# 7.3 Managing Async Data Streams: Interop Between RxJS and Signals (toSignal, toObservable)
+# 7.4 Global UI State: Managing Theme Toggles, Auth State, and Cart/Store State with Signals
+# 7.5 Optimistic UI Updates and Virtual Scrolling with Large Data Sets
+
+# ===================================================================================================
+# Part IV: Progressive Web Apps (PWA) & Web Production
+# ===================================================================================================
+# Chapter 8: Transforming into an Installable Web App
+# 8.1 PWA Core Concepts: Service Workers, Web App Manifests, and Mobile Browser Behavior
+# 8.2 Adding @angular/pwa to an Ionic Standalone Application
+# 8.3 Cache Strategies for Offline Navigation and Asset Storage
+# 8.4 Custom In-App Install Prompts and Web Display Modes (standalone, fullscreen)
+# 8.5 Testing PWA Criteria: Chrome DevTools, Lighthouse, and Mobile Emulation
+
+# Chapter 9: Web Optimization & Production Deployment
+# 9.1 Bundle Optimization, Asset Compression, and Font Preloading
+# 9.2 Content Security Policies (CSP) and Mobile Browser Compatibility
+# 9.3 Deploying to Web Hosts: Firebase Hosting, Cloudflare Pages, or Vercel
+# 9.4 Verifying Responsive Web Layouts Across Mobile, Tablet, and Desktop
+
+# ===================================================================================================
+# Part V: The Native Mobile Transition with Capacitor
+# ===================================================================================================
+# Chapter 10: Capacitor Architecture & Tooling
+# 10.1 Capacitor Overview: Differences Between Cordova and Capacitor
+# 10.2 How the Native WebView Bridges JavaScript to Android Java/Kotlin
+# 10.3 Initializing Capacitor: Configuration (capacitor.config.ts), App IDs, and App Names
+# 10.4 Capacitor CLI Commands: cap add, cap copy, cap sync, and cap run
+# 10.5 Environment Separation: Web APIs vs. Native Plugin Fallbacks
+
+# Chapter 11: Android Development Environment Setup
+# 11.1 Installing and Configuring Android Studio, JDK 17+, and Android SDKs
+# 11.2 Managing Android Virtual Devices (AVD) / Emulators
+# 11.3 Physical Android Device Setup: Developer Options, USB Debugging, and ADB
+# 11.4 Understanding the Android Project Structure: build.gradle, AndroidManifest.xml, and res
+# 11.5 Live Reload on Android Hardware and Emulators for Fast Iteration
+
+# ===================================================================================================
+# Part VI: Android Device Features & Native Plugins
+# ===================================================================================================
+# Chapter 12: Core Device Integrations
+# 12.1 Native Hardware Back Button: Intercepting and Customizing with Platform API
+# 12.2 Status Bar and Navigation Bar Theming, Overlays, and Immersive Mode
+# 12.3 Keyboard Management: Native Resizing, Input Focus, and Scroll Adjustments
+# 12.4 Device Info, Network Detection, and App State Monitoring (Foreground/Background)
+# 12.5 Haptic Feedback and Vibration Patterns
+
+# Chapter 13: Storage, Filesystem & Device Hardware
+# 13.1 Mobile Storage Strategies: Preferences/Key-Value, SQLite, and Secure Storage
+# 13.2 Filesystem Plugin: Reading, Writing, and Managing App Documents
+# 13.3 Native Camera & Photo Gallery: Permissions, Capturing, and Image Processing
+# 13.4 Geolocation and Google Maps SDK vs. Leaflet Web Maps
+# 13.5 Push Notifications: Firebase Cloud Messaging (FCM) Integration on Android
+
+# ===================================================================================================
+# Part VII: Native Android Optimization, Security & Release
+# ===================================================================================================
+# Chapter 14: Mobile Security, Deep Linking & Permissions
+# 14.1 Android Runtime Permissions: Request Flows and Graceful Handling
+# 14.2 Deep Linking: App Links (assetlinks.json) and Custom URL Schemes
+# 14.3 Biometric Authentication: Fingerprint and Face Unlock Integration
+# 14.4 WebView Security: Disabling Cleartext Traffic, SSL Pinning, and Cross-Origin Restrictions
+
+# Chapter 15: Android Performance Tuning & Debugging
+# 15.1 Remote Debugging WebViews with Chrome DevTools (chrome://inspect)
+# 15.2 Profiling Memory Leaks and GPU Overdraw in Android Studio
+# 15.3 Managing Asset Pipelines: App Icons and Native Splash Screens via @capacitor/assets
+# 15.4 WebView Performance: Hardware Acceleration and Reducing Layout Thrashing
+
+# Chapter 16: Building, Signing & Google Play Store Publishing
+# 16.1 Gradle Build Variants: Debug vs. Release Configurations
+# 16.2 Generating Keystores and Digitally Signing Android App Bundles (.aab)
+# 16.3 ProGuard / R8 Obfuscation and Resource Shrinking
+# 16.4 Google Play Console Setup: Store Listings, Target API Levels, and Privacy Policies
+# 16.5 Internal Testing Tracks, Pre-Launch Reports, and Production Rollout

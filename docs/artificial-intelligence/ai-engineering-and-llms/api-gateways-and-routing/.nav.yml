@@ -1,0 +1,4 @@
+title: API Gateways and Routing
+# openrouter-and-aggregators.md  # Unified OpenAI-compatible APIs, auto-routing, fallbacks
+# self-hosted-gateways.md        # LiteLLM, Portkey, Helicone (caching & rate limits)
+# provider-arbitrage.md          # Comparing latency, throughput (tok/s), and zero-data-retention

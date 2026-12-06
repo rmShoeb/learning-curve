@@ -1,4 +1,7 @@
 title: Relational Database Management System
 nav:
-- fundamentals
-- MySQL
+  - schema.md
+  - fundamentals
+  - mysql
+  - oracle
+  - sql-server

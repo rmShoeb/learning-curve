@@ -64,4 +64,5 @@ hooks:
   - hooks/auto_folder_redirect.py
 
 extra_javascript:
+  - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js

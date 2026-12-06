@@ -1,0 +1,5 @@
+title: models-and-inference
+# proprietary-vs-open-weights.md # Licensing (Apache 2.0, MIT, Llama), weights vs. APIs
+# open-weight-families.md        # DeepSeek, Qwen, Gemma, Nemotron, Llama, Mistral
+# moe-and-quantization.md        # Mixture-of-Experts (e.g., 35B-A3B), GGUF, AWQ, FP8
+# local-inference-engines.md     # Ollama, LM Studio, vLLM, llama.cpp

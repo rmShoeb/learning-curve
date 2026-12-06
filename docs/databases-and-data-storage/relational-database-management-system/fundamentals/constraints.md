@@ -1,230 +1,211 @@
 # Constraints
 - In a database table, we can add rules to a column known as constraints.
 - These rules control the data that can be stored in a column.
-- The goal is to enforce data integrity and accuracy at the table level.
-
-## `DEFAULT`
-Purpose: Provides a default value for a column when none is specified.
-```sql
--- set default value of college_country column to 'US'
-CREATE TABLE Colleges (
-  college_id INT PRIMARY KEY,
-  college_country VARCHAR(10) DEFAULT 'BD'
-);
-```
-
-When inserting rows
-```sql
-INSERT INTO Colleges (college_id, college_code)
-VALUES (1, 'ARP76');
-
-INSERT INTO Colleges (college_id, college_code, college_country)
-VALUES (2, 'JWS89', 'UAE');
-
-INSERT INTO Colleges (college_id, college_code, college_country)
-VALUES (3, 'JW89', NULL);
-```
-
-To add `DEFAULT` constraint to an existing column
-```sql
--- MS SQL Server
-ALTER TABLE College
-ADD CONSTRAINT country_default
-DEFAULT 'SA'
-FOR college_country;
--- Oracle
-ALTER TABLE College
-MODIFY college_country DEFAULT 'UAE';
-```
-
-To remove a `DEFAULT` constraint
-```sql
--- same syntax for both SQL Server and Oracle
-ALTER TABLE College
-ALTER COLUMN college_country DROP DEFAULT;
-```
+- The goal is to enforce data integrity and accuracy at the table level, rather than relying solely on application code, which can be bypassed by scripts, migrations, or concurrent services.
 
 ## `NOT NULL`
-- Purpose: Ensures a column cannot have a `NULL` value.
-- We must enter a value into columns with the `NOT NULL` constraint. Otherwise, SQL will give us an error.
+- Enforces domain integrity by ensuring an attribute can never hold a `NULL` (unknown/missing) marker.
+- Any `INSERT` or `UPDATE` that omits a value or supplies `NULL` is rejected.
+
 ```sql
-CREATE TABLE Colleges (
-  college_id INT NOT NULL,
-  college_name VARCHAR(50)
+CREATE TABLE regions (
+    region_id INTEGER NOT NULL,
+    region_name VARCHAR(50) NOT NULL
 );
+
+-- Adding NOT NULL to an existing column (all existing rows must already contain non-null values)
+ALTER TABLE regions 
+ALTER COLUMN region_name SET NOT NULL;
+
+-- Removing NOT NULL from an existing column
+ALTER TABLE regions 
+ALTER COLUMN region_name DROP NOT NULL;
 ```
 
-To remove `NOT NULL` constraint from a column
-```sql
--- MS SQL Server
-ALTER TABLE Colleges ALTER COLUMN college_id INT;
---Oracle
-ALTER TABLE Colleges MODIFY (college_id NULL);
-```
+## `DEFAULT`
+- Assigns a fallback value when a column is omitted during an `INSERT` (or when the `DEFAULT` keyword is explicitly passed).
+- `DEFAULT` is not strictly a validation constraint, though it works alongside `NOT NULL` to prevent missing values.
+- Passing `NULL` explicitly (`VALUES (..., NULL)`) overrides `DEFAULT`.
+- If the column also has `NOT NULL`, the statement fails rather than falling back to the default.
 
-To add `NOT NULL` constraint to a column
 ```sql
--- MS SQL Server
-ALTER TABLE Colleges ALTER COLUMN college_id INT NOT NULL;
---Oracle
-ALTER TABLE Colleges MODIFY college_id INT NOT NULL;
+CREATE TABLE customers (
+    customer_id INTEGER NOT NULL,
+    first_name VARCHAR(50) NOT NULL,
+    last_name VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Triggering DEFAULT values
+INSERT INTO customers (customer_id, first_name, last_name, email)
+VALUES (101, 'Jane', 'Doe', 'jane.doe@example.com'); -- is_active = TRUE, created_at = CURRENT_TIMESTAMP
+
+INSERT INTO customers (customer_id, first_name, last_name, email, is_active)
+VALUES (102, 'John', 'Smith', 'john.smith@example.com', DEFAULT); -- Explicitly requests DEFAULT
+
+-- Modifying or dropping a DEFAULT on an existing column (ANSI SQL)
+ALTER TABLE customers 
+ALTER COLUMN is_active SET DEFAULT FALSE;
+
+ALTER TABLE customers 
+ALTER COLUMN is_active DROP DEFAULT;
 ```
-But we have to make sure to add some value to any rows where this column has `NULL`, before adding this constraint.
 
 ## `PRIMARY KEY`
 - Purpose: Uniquely identifies each record in a table.
 - Must contain unique values and cannot contain `NULL` values.
 - There can be only one primary key per table.
+- Logically equivalent to `UNIQUE` + `NOT NULL`.
 - We will get an error If we try to insert `NULL` or duplicate values in the primary key column.
+- Can span a single column (simple key) or multiple columns (composite key).
 
 ```sql
-CREATE TABLE Colleges (
-  college_id INT,
-  college_name VARCHAR(50),
-  CONSTRAINT CollegePK PRIMARY KEY (college_id)
+-- Single-column primary key with ANSI Identity auto-generation
+CREATE TABLE regions (
+    region_id   INTEGER GENERATED ALWAYS AS IDENTITY,
+    region_name VARCHAR(50) NOT NULL,
+    CONSTRAINT pk_regions PRIMARY KEY (region_id)
 );
 
--- add the PRIMARY KEY constraint to multiple columns
-CREATE TABLE Colleges (
-  college_id INT,
-  college_code VARCHAR(20),
-  college_name VARCHAR(50),
-  CONSTRAINT CollegePK PRIMARY KEY (college_id, college_code)
+-- Composite primary key (uniqueness is enforced across the combination of columns)
+CREATE TABLE order_items (
+    order_id    INTEGER        NOT NULL,
+    item_id     INTEGER        NOT NULL,
+    product_id  INTEGER        NOT NULL,
+    quantity    INTEGER        NOT NULL,
+    unit_price  DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT pk_order_items PRIMARY KEY (order_id, item_id)
 );
+
+-- Adding a primary key to an existing table
+ALTER TABLE regions 
+ADD CONSTRAINT pk_regions PRIMARY KEY (region_id);
+
+-- To remove Primary Key
+ALTER TABLE regions
+DROP CONSTRAINT pk_regions;
 ```
 
-Add a primary key to an existing table
+## `UNIQUE`
+- Enforces uniqueness across one or more columns so no two rows can share identical non-null values.
+- Unlike `PRIMARY KEY`, a table can define multiple `UNIQUE` constraints.
+- `UNIQUE` columns allow `NULL` values.
+- In ANSI SQL, two `NULL`s are not considered equal, so multiple rows may contain `NULL` in a `UNIQUE` column unless paired with `NOT NULL`.
+- We will get an error if we try to insert duplicate values in a column with the `UNIQUE` constraint.
+
 ```sql
-ALTER TABLE Colleges
-ADD PRIMARY KEY (college_id);
-
-ALTER TABLE Colleges
-ADD CONSTRAINT CollegePK PRIMARY KEY (college_id, college_code);
-```
-
-Auto Increment Primary Key
-```sql
--- MS SQL Server
-CREATE TABLE Colleges (
-  college_id INT IDENTITY(1,1),
-  college_code VARCHAR(20) NOT NULL,
-  college_name VARCHAR(50),
-  CONSTRAINT CollegePK PRIMARY KEY (college_id)
+CREATE TABLE customers (
+    customer_id INTEGER NOT NULL,
+    email VARCHAR(100) NOT NULL,
+    phone VARCHAR(20),
+    CONSTRAINT pk_customers PRIMARY KEY (customer_id),
+    CONSTRAINT uq_customers_email UNIQUE (email),
+    CONSTRAINT uq_customers_phone UNIQUE (phone)
 );
 
--- Oracle
--- create sequence of numbers
-CREATE SEQUENCE auto_inc
-MINVALUE 1
-START WITH 1
-INCREMENT BY 1
-CACHE 10;
-
-CREATE TABLE Colleges (
-  college_id INT,
-  college_code VARCHAR(20) NOT NULL,
-  college_name VARCHAR(50),
-  CONSTRAINT CollegePK PRIMARY KEY (college_id)
-);
-
--- create trigger before insert to
--- add auto incremented value
-CREATE TRIGGER auto_inc_trigger
-BEFORE INSERT ON Colleges
-FOR EACH ROW
-BEGIN
-SELECT auto_inc.nextval INTO :new.college_id FROM dual
-END;
+-- Composite UNIQUE constraint on an existing table
+ALTER TABLE products 
+ADD CONSTRAINT uq_products_category_name UNIQUE (category_id, product_name);
 ```
 
-To remove Primary Key
-```sql
-ALTER TABLE Colleges
-DROP CONSTRAINT CollegePK;
-```
-
-## FOREIGN KEY
-- Purpose: Links two tables together. Prevents actions that would destroy links between tables.
-- Properties: A key in one table that refers to the `PRIMARY KEY` in another table.
-- The foreign key can be referenced to any column in the parent table.
-- However, it is a general practice to reference the foreign key to the primary key of the parent table.
+## `FOREIGN KEY` & Referential Integrity
+- Links two tables together and enforces referential integrity between a child (referencing) table and a parent (referenced) table.
+- Every non-null value in the foreign key column(s) must match an existing value in the parent table's `PRIMARY KEY` or `UNIQUE key`.
+- It is a general practice to reference the foreign key to the primary key of the parent table.
 - An insertion failure occurs when a value is entered into a table's foreign key column that does not match any value in the primary key column of the related table.
 
 ![Referencing Columns in Another Table with FOREIGN KEY](https://www.programiz.com/sites/tutorial2program/files/foreign-key.png)
 
 ```sql
-CREATE TABLE Customers (
-    id INTEGER PRIMARY KEY,
-    name VARCHAR(100),
-    age INTEGER
+CREATE TABLE orders (
+    order_id INTEGER NOT NULL,
+    customer_id INTEGER NOT NULL,
+    order_date TIMESTAMP NOT NULL,
+    total_amount DECIMAL(12, 2) NOT NULL DEFAULT 0.00,
+    CONSTRAINT pk_orders PRIMARY KEY (order_id),
+    CONSTRAINT fk_orders_customer 
+        FOREIGN KEY (customer_id) REFERENCES customers (customer_id)
+        ON DELETE RESTRICT
+        ON UPDATE NO ACTION
 );
 
-CREATE TABLE Orders (
-  order_id INT,
-  product VARCHAR(40),
-  total INT,
-  customer_id INT,
-  CONSTRAINT OrdersPK PRIMARY KEY (order_id),
-  FOREIGN KEY (customer_id) REFERENCES Customers(id)
+-- Self-Referencing Foreign Keys
+CREATE TABLE employees (
+    employee_id INTEGER     NOT NULL,
+    first_name  VARCHAR(50) NOT NULL,
+    manager_id  INTEGER, -- Nullable so the top-level CEO has no manager
+    CONSTRAINT pk_employees PRIMARY KEY (employee_id),
+    CONSTRAINT fk_employees_manager 
+        FOREIGN KEY (manager_id) REFERENCES employees (employee_id)
+        ON DELETE SET NULL
 );
 ```
 
-## `UNIQUE`
-- Purpose: Ensures that all values in a column are different.
-- Similar to a `PRIMARY KEY`, but can accept one `NULL` value.
-- A table can have multiple `UNIQUE` constraints.
-- We will get an error if we try to insert duplicate values in a column with the `UNIQUE` constraint.
+### Referential Actions (`ON DELETE` / `ON UPDATE`)
+
+| Action | Behavior | Common Use Case |
+|---|---|---|
+| `NO ACTION` (Default) | Rejects the parent delete/update if any child rows still reference it (checked at statement/transaction end) | Standard protection against orphaned records |
+| `RESTRICT` | Rejects the parent delete/update immediately if child rows exist (cannot be deferred) | Strict immutability on parent keys |
+| `CASCADE` | Automatically deletes or updates all matching child rows when the parent row changes | Line items tied to a parent order (`order_items` $\rightarrow$ `orders`) |
+| `SET NULL` | Sets the foreign key column(s) in matching child rows to `NULL` (requires nullable FK column) | Optional relationships (`employees.manager_id` when a manager leaves) |
+| `SET DEFAULT` | Resets the foreign key column(s) in child rows to their `DEFAULT` value | Reassigning records to a fallback/unassigned category |
 
 ```sql
--- create a table with unique constraint on college_code column
-CREATE TABLE Colleges (
-  college_id INT NOT NULL UNIQUE,
-  college_code VARCHAR(20) UNIQUE,
-  college_name VARCHAR(50)
-);
-
--- add unique constraint to an existing column
-ALTER TABLE Colleges
-ADD UNIQUE (college_id);
-
--- add unique constraint to multiple columns 
-ALTER TABLE Colleges
-ADD UNIQUE Unique_College (college_id, college_code);
-
--- create unique index
-CREATE UNIQUE INDEX college_index
-ON Colleges(college_code);
+-- Example: Deleting an order automatically cleans up its line items
+ALTER TABLE order_items
+ADD CONSTRAINT fk_items_order
+    FOREIGN KEY (order_id) REFERENCES orders (order_id)
+    ON DELETE CASCADE;
 ```
 
 ## `CHECK`
-- It is used to specify the condition that must be validated in order to insert data into a table.
+- Enforces user-defined business rules using a boolean predicate evaluated on every `INSERT` and `UPDATE`.
 - It's a good practice to create named constraints so that it is easier to alter and drop constraints.
-- If data in an `INSERT` or `UPDATE` statement fails a `CHECK` constraint, the database rejects the entire command and returns an error message. The row is not inserted or updated.
+- If data in an `INSERT` or `UPDATE` statement fails a `CHECK` constraint, the database rejects the entire command and returns an error message, and the row is not inserted or updated.
+- In a `CHECK` constraint, a row is rejected only if the predicate evaluates strictly to `FALSE`, meaning `UNKNOWN` (caused by `NULL`) passes the check.
+- Always combine `CHECK` constraints with `NOT NULL` if `NULL` values should not be permitted.
 
 ```sql
-CREATE TABLE Orders (
-  order_id INT PRIMARY KEY,
-  amount INT CHECK (amount > 0)
+CREATE TABLE products (
+    product_id INTEGER NOT NULL,
+    product_name VARCHAR(150) NOT NULL,
+    unit_price DECIMAL(10, 2) NOT NULL,
+    cost_price DECIMAL(10, 2) NOT NULL,
+    CONSTRAINT pk_products PRIMARY KEY (product_id),
+    CONSTRAINT chk_products_price_positive CHECK (unit_price >= 0 AND cost_price >= 0),
+    -- Table-level CHECK comparing multiple columns in the same row
+    CONSTRAINT chk_products_margin CHECK (unit_price >= cost_price)
 );
 
--- create a named constraint
-CREATE TABLE Orders (
-  order_id INT PRIMARY KEY,
-  amount INT,
-  CONSTRAINT amountCK CHECK (amount > 0)
-);
+-- Adding a domain list check on an existing table
+ALTER TABLE orders
+ADD CONSTRAINT chk_orders_status 
+    CHECK (status IN ('PENDING', 'PROCESSING', 'SHIPPED', 'CANCELLED', 'COMPLETED'));
 
--- add CHECK constraint
+-- remove CHECK constraint
 ALTER TABLE Orders
-ADD CHECK (amount > 0);
+DROP CONSTRAINT chk_orders_status;
 
--- add named CHECK constraint
-ALTER TABLE Orders
-ADD CONSTRAINT amountCK CHECK (amount > 0);
+-- If discount is NULL, (discount >= 0) evaluates to UNKNOWN, which PASSES the CHECK!
+ALTER TABLE order_items
+ADD CONSTRAINT chk_items_discount CHECK (discount >= 0.00 AND discount <= unit_price);
+```
 
--- remove CHECK constraint named amountCK
-ALTER TABLE Orders
-DROP CONSTRAINT amountCK;
+## Deferrable Constraints (ANSI SQL)
+- By default, constraints are checked immediately after each SQL statement (`NOT DEFERRABLE`).
+- However, when inserting circular references (e.g., two tables referencing each other) or swapping unique values across rows, ANSI SQL allows deferring constraint validation until `COMMIT`.
+
+```sql
+ALTER TABLE employees
+ADD CONSTRAINT fk_employees_manager
+    FOREIGN KEY (manager_id) REFERENCES employees (employee_id)
+    DEFERRABLE INITIALLY DEFERRED;
+
+-- Inside a transaction, you can also toggle check timing dynamically:
+SET CONSTRAINTS fk_employees_manager IMMEDIATE;
 ```
 
 ## Constraint Management
@@ -236,54 +217,39 @@ DROP CONSTRAINT amountCK;
 ALTER TABLE orders DROP FOREIGN KEY fk_orders_customer;
 
 -- Drop check constraint
-ALTER TABLE products DROP CONSTRAINT chk_price_positive;
+ALTER TABLE orders DROP CONSTRAINT chk_orders_status;
 
 -- Drop unique constraint
 ALTER TABLE customers DROP CONSTRAINT uk_customers_email;
 ```
 
-### Disabling/Enabling Constraints
-
-```sql
--- SQL Server: Disable constraint checking
-ALTER TABLE orders NOCHECK CONSTRAINT fk_orders_customer;
-ALTER TABLE orders CHECK CONSTRAINT fk_orders_customer;
-
--- Oracle: Disable/Enable constraints
-ALTER TABLE orders DISABLE CONSTRAINT fk_orders_customer;
-ALTER TABLE orders ENABLE CONSTRAINT fk_orders_customer;
-```
-
 ### Viewing Constraints
 
 ```sql
--- SQL Server: View constraints
 SELECT 
-    tc.CONSTRAINT_NAME,
-    tc.CONSTRAINT_TYPE,
-    tc.TABLE_NAME,
-    cc.COLUMN_NAME
-FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
-LEFT JOIN INFORMATION_SCHEMA.CONSTRAINT_COLUMN_USAGE cc 
-    ON tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
-WHERE tc.TABLE_SCHEMA = 'your_database';
-
--- Oracle: View constraints
-SELECT 
-    constraint_name,
-    constraint_type,
-    table_name,
-    search_condition
-FROM user_constraints 
-WHERE table_name = 'YOUR_TABLE';
+    tc.table_name,
+    tc.constraint_name,
+    tc.constraint_type,
+    kcu.column_name,
+    rc.delete_rule,
+    rc.update_rule
+FROM information_schema.table_constraints tc
+LEFT JOIN information_schema.key_column_usage kcu
+    ON tc.constraint_name = kcu.constraint_name
+    AND tc.table_schema = kcu.table_schema
+LEFT JOIN information_schema.referential_constraints rc
+    ON tc.constraint_name = rc.constraint_name
+    AND tc.table_schema = rc.constraint_schema
+WHERE tc.table_name IN ('customers', 'orders', 'order_items', 'products')
+ORDER BY tc.table_name, tc.constraint_type;
 ```
 
 ## Best Practices
-1. **Use Descriptive Names**: Name constraints clearly (e.g., `chk_salary_positive` instead of `chk1`)
-2. **Business Rule Enforcement**: Implement business logic as database constraints when possible
-3. **Performance Impact**: Check constraints are evaluated on every `INSERT`/`UPDATE`
-4. **Foreign Key Actions**: Choose `ON DELETE`/`UPDATE` actions carefully based on business requirements
-5. **Cross-Database Compatibility**: Test constraint syntax across different database systems
+1. **Use Descriptive Names**: Name constraints clearly (e.g., `chk_salary_positive` instead of `chk1`) so error logs clearly identify which rule failed and `DROP CONSTRAINT` works without looking up system-generated hash names.
+2. **Business Rule Enforcement**: Implement business logic as database constraints when possible. However, the constraints are evaluated on every `INSERT`/`UPDATE`, so there is performance impact.
+3. **Avoid Subqueries in `CHECK` Constraints:** ANSI SQL restricts `CHECK` expressions to deterministic values within the current row. Cross-row or cross-table rules require triggers or assertions.
+4. **Cross-Database Compatibility**: Test constraint syntax across different database systems.
+5. **Foreign Key Actions**: Choose `ON DELETE`/`UPDATE` actions carefully based on business requirements.
 
 ## Resources
 - [SQL Constraints](https://www.programiz.com/sql/constraints)

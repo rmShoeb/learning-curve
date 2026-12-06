@@ -1,0 +1,6 @@
+title: AI Coding Assistants and Agents
+nav:
+  - cli-and-terminal-agents.md     # OpenCode, Claude Code, Codex CLI, Aider, OpenClaw
+# ai-native-ides.md              # Kiro (spec-driven IDE), Cursor, Windsurf, Zed
+# repo-context-standards.md      # AGENTS.md, CLAUDE.md, .cursorrules, repo-maps
+# local-privacy-workflows.md     # Wiring OpenCode/Aider -> Ollama/LM Studio

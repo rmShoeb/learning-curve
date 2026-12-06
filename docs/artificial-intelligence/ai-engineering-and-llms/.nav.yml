@@ -1,3 +1,9 @@
 title: AI Engineering and LLMs
 nav:
   - fundamentals
+  - models-and-inference
+  - api-gateways-and-routing
+  - retrieval-and-context-management
+  - mcp-and-extensibility
+  - agents-and-orchestration
+  - evaluations-observability-and-tooling
