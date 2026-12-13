@@ -1,5 +1,6 @@
 title: Software Engineering and Architecture
 nav:
-- design-principles-and-patterns.md
-- API-protocols
-- system-design
+  - design-principles-and-patterns.md
+  - data-formats
+  - api-protocols
+  - system-design

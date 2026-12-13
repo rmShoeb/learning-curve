@@ -1,5 +1,4 @@
 title: Authentication and Authorization
 nav:
-  - cookies-and-token-storage.md
-  - jwt-session-management.md
-  - OAuth2-OIDC.md
+  - authentication-and-sessions
+  - access-control-models

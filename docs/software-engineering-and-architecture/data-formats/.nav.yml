@@ -1,0 +1,5 @@
+title: Data Formats
+nav:
+  - json.md
+  - yaml.md
+  - toml.md
